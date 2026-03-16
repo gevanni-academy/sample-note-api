@@ -1,0 +1,43 @@
+services:
+  # データベース層
+  db:
+    image: mysql:8.0
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: notedb
+      MYSQL_USER: noteuser
+      MYSQL_PASSWORD: notepass
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpass"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # アプリケーション層
+  api:
+    build: ./api
+    ports:
+      - "8000:8000"
+    environment:
+      DB_HOST: db
+      DB_USER: noteuser
+      DB_PASSWORD: notepass
+      DB_NAME: notedb
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # プレゼンテーション層
+  front:
+    build: ./front
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+
+volumes:
+  db-data:
